@@ -44,7 +44,8 @@ def test_events_are_streamed_and_scenario_can_be_changed():
 
 def test_other_origins_are_refused():
     async def check(client, _):
-        for headers in ({"Origin": "https://example.com"}, {}):
+        for headers in ({"Origin": "https://example.com"}, {},
+                        {"Origin": "http://evil.example:80", "Host": "evil.example:80"}):
             try:
                 await client.ws_connect("/ws", headers=headers)
             except WSServerHandshakeError as error:

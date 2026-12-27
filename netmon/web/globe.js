@@ -268,7 +268,7 @@ export class Globe {
     const known = this.labels.find((l) => l.ip === source.ip);
     if (known) { known.until = this.time + 5; return; }
     if (this.labels.length >= 4) return;
-    const label = this.#label([`${source.country} ${source.city}`, source.ip], normal, "", `var(--s${severity})`);
+    const label = this.#label([[source.country, source.city].filter(Boolean).join(" ") || "場所不明", source.ip], normal, "", `var(--s${severity})`);
     this.labels.push({ ...label, ip: source.ip, until: this.time + 5 });
   }
 

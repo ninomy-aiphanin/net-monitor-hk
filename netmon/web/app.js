@@ -1,5 +1,5 @@
 import { connectLive, playRecording } from "./sources.js";
-import { Feed, History, LEVELS, Topology, showDetail } from "./hud.js";
+import { Feed, History, LEVELS, Topology, place, showDetail, showSources } from "./hud.js";
 import { Sound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +38,7 @@ function onState(state) {
     const filled = (state.score - THRESHOLDS[i]) / (THRESHOLDS[i + 1] - THRESHOLDS[i]);
     segment.style.setProperty("--f", Math.min(1, Math.max(0, filled)));
   });
+  showSources(state);
   globe?.setThreat(state.score, state.level, cssColor("--mood"));
   for (const b of document.querySelectorAll("[data-scenario]")) {
     b.setAttribute("aria-pressed", b.dataset.scenario === state.mode);
@@ -55,7 +56,7 @@ function raiseAlert(newLevel) {
   void box.offsetWidth; // 演出を最初から再生し直す
   box.className = newLevel === 5 ? "" : "high";
   box.children[0].textContent = `${LEVELS[newLevel]}  ${e.kind}を検知`;
-  box.children[1].textContent = `標的 ${e.target_name}  攻撃元 ${e.source.country ?? "LAN内の機器"} ほか`;
+  box.children[1].textContent = `標的 ${e.target_name}  攻撃元 ${place(e.source)} ほか`;
   box.hidden = false;
   if (newLevel === 5) sound.alarm();
   clearTimeout(alertTimer);
@@ -65,6 +66,8 @@ function raiseAlert(newLevel) {
 function onMessage(message) {
   if (message.type === "hello") {
     ({ home, simulated } = message);
+    document.querySelector(".scenarios").hidden = !simulated;
+    if (message.credit) Object.assign($("credit"), { href: message.credit.url, textContent: message.credit.text, hidden: false });
     globe?.setHome(home);
     onStatus("on");
   } else if (held) held.push(message);
@@ -74,7 +77,7 @@ function onMessage(message) {
 
 function onStatus(status) {
   $("link").className = status;
-  $("link-text").textContent = status === "off" ? "切断されました。再接続しています" : simulated || root.dataset.recording ? "模擬データを表示中" : "監視中";
+  $("link-text").textContent = status === "off" ? "切断されました。再接続しています" : simulated ? "模擬データを表示中" : "監視中";
 }
 
 function setQuiet(value) {

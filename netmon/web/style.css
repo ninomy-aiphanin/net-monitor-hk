@@ -34,6 +34,12 @@ header::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;backgrou
 .scenarios button+button{border-left:0}
 .scenarios .playing:not([aria-pressed=true]){box-shadow:inset 0 -3px var(--mood)}
 
+#sources{display:flex;flex-wrap:wrap;gap:4px 18px;margin-left:auto;font-size:13px;color:var(--s2)}
+#sources li::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--s2)}
+#sources .ok{color:var(--ink)}#sources .ok::before{background:var(--s1)}
+#omitted{font-size:13px;color:var(--soft);margin-bottom:6px}
+#credit{display:inline-block;margin-top:10px;font-size:13px;color:var(--soft)}
+
 main{position:relative}
 section{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
 #stage{position:relative;height:min(62vh,560px);overflow:hidden}

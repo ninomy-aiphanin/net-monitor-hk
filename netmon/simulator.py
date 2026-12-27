@@ -47,7 +47,7 @@ class Pattern:
     target: str
     ports: tuple[int, ...]
     count: tuple[int, int]
-    blocked_rate: float
+    blocked_rate: float | None  # None は検知のみで、遮断の有無は不明
     weight: float
     internal: bool = False  # 送信元がLAN内の機器
 
@@ -69,7 +69,7 @@ SCENARIOS: dict[str, Scenario] = {
     "scan": Scenario(4.0, 4, (
         NOISE,
         Pattern("ポートスキャン", M, ROUTER, (21, 22, 23, 25, 80, 443, 445, 3306, 3389, 5900), (20, 160), 0.9, 6),
-        Pattern("LAN内スキャン", M, LAN, (139, 445, 9100), (10, 60), 0.0, 0.6, internal=True),
+        Pattern("LAN内スキャン", M, LAN, (139, 445, 9100), (10, 60), None, 0.6, internal=True),
     )),
     "web": Scenario(3.0, 5, (
         NOISE,
@@ -80,7 +80,7 @@ SCENARIOS: dict[str, Scenario] = {
         NOISE,
         Pattern("ログイン総当たり", H, PROXY, (443,), (30, 220), 0.25, 5),
         Pattern("SSH総当たり", H, ROUTER, (22,), (20, 120), 0.8, 1.5),
-        Pattern("LAN内の不正ログイン", H, LAN, (22, 445), (5, 30), 0.0, 0.7, internal=True),
+        Pattern("LAN内の不正ログイン", H, LAN, (22, 445), (5, 30), None, 0.7, internal=True),
     )),
     "ddos": Scenario(9.0, 18, (
         Pattern("DDoS (HTTP)", C, PROXY, (443,), (4000, 26000), 0.35, 6),
@@ -95,6 +95,9 @@ AUTO_SEQUENCE = (("calm", 14), ("scan", 20), ("web", 20), ("brute", 22), ("ddos"
 
 class Simulator:
     """仮想時間で動くので、実時間の配信にも、録画データの作成にも使える。"""
+
+    simulated = True
+    credit = None
 
     def __init__(self, seed: int | None = None) -> None:
         self._rng = random.Random(seed)
@@ -115,6 +118,12 @@ class Simulator:
         self._mode = mode
         self._auto_elapsed = 0.0
         self._enter(AUTO_SEQUENCE[0][0] if mode == "auto" else mode)
+
+    async def start(self) -> None:
+        pass
+
+    async def stop(self) -> None:
+        pass
 
     def step(self, now: float, dt: float) -> list[AttackEvent]:
         """dt 秒だけ進め、その間に起きた攻撃を返す。"""
@@ -169,7 +178,7 @@ class Simulator:
         p = rng.choices(patterns, [q.weight for q in patterns])[0]
         host = rng.choice(LAN_HOSTS)
         if p.internal:
-            source = Source(ip=f"192.168.100.{rng.randrange(20, 60)}")
+            source = Source(ip=f"192.168.100.{rng.randrange(20, 60)}", internal=True)
         elif p is NOISE:
             source = self._make_source(rng.choice(CITIES))
         else:
@@ -179,7 +188,7 @@ class Simulator:
             target=p.target,
             target_name={ROUTER: "RTX1220", PROXY: "リバースProxy", LAN: host}[p.target],
             port=rng.choice(p.ports), count=rng.randint(*p.count),
-            blocked=rng.random() < p.blocked_rate, sensor=SENSORS[p.target],
+            blocked=None if p.blocked_rate is None else rng.random() < p.blocked_rate, sensor=SENSORS[p.target],
         )
         self._next_id += 1
         return event

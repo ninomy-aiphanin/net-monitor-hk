@@ -21,7 +21,8 @@ class Severity(IntEnum):
 @dataclass(frozen=True)
 class Source:
     ip: str
-    # LAN内の機器が送信元の場合、位置情報は None になる。
+    internal: bool = False  # LAN内の機器が送信元
+    # 以下は、LAN内の機器や位置情報のないIPでは None になる。
     country: str | None = None
     city: str | None = None
     lat: float | None = None
@@ -39,9 +40,9 @@ class AttackEvent:
     source: Source
     target: str  # "router" | "proxy" | "lan"
     target_name: str
-    port: int
+    port: int | None
     count: int  # このイベントにまとめたパケット数またはリクエスト数
-    blocked: bool
+    blocked: bool | None  # None は遮断されたかどうか不明
     sensor: str  # "syslog" | "proxy-log" | "pcap"
 
     def to_message(self) -> dict:

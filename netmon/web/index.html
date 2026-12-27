@@ -13,6 +13,7 @@
 <header>
   <h1>サイバー攻撃モニター</h1>
   <p id="link"><span id="link-text">接続中</span></p>
+  <ul id="sources" hidden aria-label="監視データの受信状況"></ul>
   <div class="scenarios" role="group" aria-label="模擬シナリオ">
     <button data-scenario="auto" aria-pressed="true">自動</button>
     <button data-scenario="calm">平常</button>
@@ -54,12 +55,14 @@
   <div class="side right">
     <section id="feed-panel">
       <h2>攻撃の一覧 <small>選ぶと詳細を表示</small></h2>
+      <p id="omitted" hidden></p>
       <ul id="feed"></ul>
     </section>
     <section id="detail" hidden aria-live="polite">
       <h2>攻撃元の詳細 <button id="detail-close">閉じる</button></h2>
       <p class="ip" id="detail-ip"></p>
       <dl id="detail-list"></dl>
+      <a id="credit" target="_blank" rel="noopener" hidden></a>
     </section>
   </div>
 

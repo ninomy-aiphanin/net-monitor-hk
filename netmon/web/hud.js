@@ -18,7 +18,9 @@ const svg = (tag, attributes, text) => {
   if (text != null) node.textContent = text;
   return node;
 };
-export const place = (s) => (s.country ? `${s.country} ${s.city}` : "LAN内の機器");
+const country = (s) => (s.internal ? "LAN内" : s.country ?? "場所不明");
+const result = (e) => (e.blocked == null ? "検知" : e.blocked ? "遮断" : "通過");
+export const place = (s) => (s.internal ? "LAN内の機器" : s.country ? [s.country, s.city].filter(Boolean).join(" ") : "場所不明");
 
 // ---- 構成図: どこが狙われ、どこで止まったか ----
 const NODES = {
@@ -59,7 +61,7 @@ export class Topology {
     if (animate) this.#pulse(event);
   }
   #pulse({ source, target, severity, blocked }) {
-    const route = source.country ? ["net", "router", "proxy"].slice(0, target === "router" ? 2 : 3) : ["lan"];
+    const route = !source.internal && target !== "lan" ? ["net", "router", "proxy"].slice(0, target === "router" ? 2 : 3) : ["lan"];
     if (!this.isQuiet() && route.length > 1 && this.pulses.childElementCount < 24) {
       const dot = svg("circle", { r: 2 + severity, fill: `var(--s${severity})` });
       this.pulses.append(dot);
@@ -150,7 +152,7 @@ export class History {
     rows.forEach(({ n, worst }, i) => {
       const li = list.children[i], [name, count, bar] = li.firstChild.children;
       li.event = worst;
-      name.textContent = `${worst.source.ip}  ${worst.source.country ?? "LAN内"}`;
+      name.textContent = `${worst.source.ip}  ${country(worst.source)}`;
       count.textContent = number.format(n);
       bar.style.cssText = `width:${(n / rows[0].n) * 100}%;--c:var(--s${worst.severity})`;
     });
@@ -169,13 +171,13 @@ export class History {
 export class Feed {
   constructor({ onSelect }) { this.onSelect = onSelect; }
   add(event) {
-    const { severity, kind, source, target_name, blocked } = event;
+    const { severity, kind, source, target_name } = event;
     const li = el("li"), button = el("button", "new");
     button.style.setProperty("--c", `var(--s${severity})`);
     button.append(
       el("span", "sev", SEVERITY[severity]), el("span", "what", kind),
-      el("span", `how${blocked ? "" : " open"}`, blocked ? "遮断" : source.country ? "通過" : "検知"),
-      el("span", "from", `${source.ip}  ${source.country ?? "LAN内"}`), el("span", "to", target_name),
+      el("span", `how${event.blocked ? "" : " open"}`, result(event)),
+      el("span", "from", `${source.ip}  ${country(source)}`), el("span", "to", target_name),
     );
     button.onclick = () => this.onSelect(event);
     li.append(button);
@@ -191,14 +193,30 @@ export function showDetail(event) {
   $("detail-ip").textContent = s.ip;
   const rows = [
     ["場所", place(s) + (s.country ? "(推定)" : "")],
-    ...(s.asn ? [["所属ネットワーク", `${s.org} (${s.asn})`]] : []),
+    ...(s.asn ? [["所属ネットワーク", `${s.org ?? "名称不明"} (${s.asn})`]] : []),
     ["攻撃の種類", event.kind],
     ["危険度", SEVERITY[event.severity]],
-    ["標的", `${event.target_name} ポート${event.port}`],
+    ["標的", event.target_name + (event.port ? ` ポート${event.port}` : "")],
     ["回数", `${number.format(event.count)}回`],
-    ["結果", event.blocked ? "遮断" : s.country ? "通過" : "検知(遮断なし)"],
+    ["結果", event.blocked == null ? "検知(遮断の有無は不明)" : result(event)],
     ["検知元", SENSOR[event.sensor]],
     ["時刻", new Date(event.ts * 1000).toLocaleTimeString("ja-JP")],
   ];
   $("detail-list").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
+}
+
+// ---- 実際の監視での受信状況 ----
+const ago = (seconds) => (seconds < 60 ? `${Math.max(0, Math.round(seconds))}秒前` : seconds < 3600 ? `${Math.floor(seconds / 60)}分前` : `${Math.floor(seconds / 3600)}時間前`);
+export function showSources({ sources, omitted, ts }) {
+  $("sources").hidden = !sources;
+  if (!sources) return;
+  $("sources").replaceChildren(...sources.map((s) => {
+    const ok = s.ready ?? (s.last != null && !s.error);
+    const text = s.error ? "取得できません" : s.ready != null ? (s.ready ? "使用中" : "データなし") : s.last == null ? "未受信" : `受信 ${ago(ts - s.last)}`;
+    const item = el("li", ok ? "ok" : "", `${s.name}  ${text}`);
+    if (s.error) item.title = s.error;
+    return item;
+  }));
+  $("omitted").hidden = !omitted;
+  $("omitted").textContent = `攻撃が多いため、危険度の低い${number.format(omitted)}件の表示を省きました`;
 }
