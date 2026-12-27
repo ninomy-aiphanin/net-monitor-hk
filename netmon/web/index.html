@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja" data-level="1">
+<head>
+<meta charset="utf-8">
+<title>サイバー攻撃モニター</title>
+<meta name="claude:search" content="ネットワークへの攻撃をリアルタイムに表示する監視画面の試作。暗い3D地球儀に攻撃元から拠点へ飛ぶ軌跡を描き、脅威度に応じて色と演出が激しくなる。模擬データで動作し、シナリオの切り替えや攻撃元の詳細表示ができる。サイバー攻撃マップ、脅威マップ。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header>
+  <h1>サイバー攻撃モニター</h1>
+  <p id="link"><span id="link-text">接続中</span></p>
+  <div class="scenarios" role="group" aria-label="模擬シナリオ">
+    <button data-scenario="auto" aria-pressed="true">自動</button>
+    <button data-scenario="calm">平常</button>
+    <button data-scenario="scan">スキャン</button>
+    <button data-scenario="web">Web攻撃</button>
+    <button data-scenario="brute">総当たり</button>
+    <button data-scenario="ddos">DDoS</button>
+  </div>
+  <div class="switches">
+    <button id="pause" aria-pressed="false">一時停止</button>
+    <button id="sound" aria-pressed="false">警告音</button>
+    <button id="calm-fx" aria-pressed="false">演出を控えめに</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="globe" role="img" aria-label="攻撃元から監視拠点への軌跡を示す地球儀。同じ内容は攻撃の一覧で確認できます。"></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="alert" role="alert" hidden><strong></strong><span></span></div>
+  </div>
+
+  <div class="side left">
+    <section id="threat">
+      <h2>脅威度</h2>
+      <p class="reading"><b id="score">0</b><span id="level">平常</span></p>
+      <div class="gauge"><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+    <section>
+      <h2>どこが狙われているか</h2>
+      <svg id="topology" viewBox="0 0 320 178" role="img" aria-label="ルーター、リバースProxy、LAN内機器ごとの攻撃数"></svg>
+    </section>
+    <section>
+      <h2>攻撃元の上位 <small>直近2分、件数</small></h2>
+      <ol id="top"></ol>
+    </section>
+  </div>
+
+  <div class="side right">
+    <section id="feed-panel">
+      <h2>攻撃の一覧 <small>選ぶと詳細を表示</small></h2>
+      <ul id="feed"></ul>
+    </section>
+    <section id="detail" hidden aria-live="polite">
+      <h2>攻撃元の詳細 <button id="detail-close">閉じる</button></h2>
+      <p class="ip" id="detail-ip"></p>
+      <dl id="detail-list"></dl>
+    </section>
+  </div>
+
+  <section id="timeline">
+    <h2>攻撃件数の推移 <small>直近2分、2秒ごと</small></h2>
+    <div class="legend" id="legend"></div>
+    <div class="plot"><svg id="bars" role="img" aria-label="危険度別の攻撃件数"></svg><div id="tip" hidden></div></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

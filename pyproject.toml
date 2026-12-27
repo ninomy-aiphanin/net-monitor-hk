@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netmon"
+version = "0.1.0"
+description = "ネットワークへの攻撃をサイバー調の3D地球儀でリアルタイムに可視化する監視ツール"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["aiohttp>=3.9"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+netmon = "netmon.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["netmon*"]
+
+[tool.setuptools.package-data]
+netmon = ["web/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
